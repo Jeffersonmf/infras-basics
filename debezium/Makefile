@@ -122,20 +122,27 @@ plugins: check ## Lista os bancos suportados
 
 disconnect: check deps ## Remove um conector e o slot dele no Postgres (NAME=app)
 	@$(call need,NAME,make disconnect NAME=app)
-	@if $(call ask,Remover o conector $(NAME)?); then $(MAKE) --no-print-directory _remove NAME="$(NAME)"; else echo "Cancelado."; fi
+	@if $(call ask,Remover o conector $(NAME)?); then CONNECTOR="$(NAME)" $(MAKE) --no-print-directory _remove; else echo "Cancelado."; fi
 
-# Sem apagar o slot, o Postgres guardaria o WAL para sempre e encheria o disco
+# Remove o conector $$CONNECTOR e, se for do Postgres, o slot dele. Sem apagar o slot, o Postgres
+# guardaria o WAL para sempre e encheria o disco.
+# O nome vem da API do Connect, que não tem senha. Por isso chega por variável de ambiente e é
+# validado: escrito direto no comando, um nome com crases seria executado pelo shell.
 _remove:
-	@cfg=$$($(CURL) "$(API)/$(NAME)/config") && \
-	db=$$(echo "$$cfg" | sed -E 's/.*"database.dbname":"([^"]*)".*/\1/') && slot=$$(echo "$$cfg" | sed -E 's/.*"slot.name":"([^"]*)".*/\1/') && \
-	$(CURL) -X DELETE "$(API)/$(NAME)" && \
+	@[[ "$$CONNECTOR" =~ ^[A-Za-z0-9._-]+$$ ]] || { \
+		printf "$(R)Nome de conector inesperado:$(N) %q\nRemova pela API do Connect antes de continuar.\n" "$$CONNECTOR"; exit 1; }; \
+	cfg=$$($(CURL) "$(API)/$$CONNECTOR/config") && $(CURL) -X DELETE "$(API)/$$CONNECTOR" || exit 1; \
+	db=$$(echo "$$cfg" | sed -nE 's/.*"database.dbname":"([^"]*)".*/\1/p'); slot=$$(echo "$$cfg" | sed -nE 's/.*"slot.name":"([^"]*)".*/\1/p'); \
+	[[ "$$db" =~ ^[A-Za-z0-9_-]+$$ && "$$slot" =~ ^[a-z0-9_]+$$ ]] || { \
+		printf "$(G)Conector %s removido$(N) (sem slot do Postgres para limpar).\n" "$$CONNECTOR"; exit 0; }; \
 	for i in 1 2 3 4 5 6 7 8 9 10; do \
-		$(PG) sh -c 'psql -q -U "$$POSTGRES_USER" -d "$$1" -v ON_ERROR_STOP=1 -c "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = '"'$$slot'"'" -c "DROP PUBLICATION IF EXISTS $$2"' sh "$$db" "$$slot" >/dev/null 2>&1 && \
-		{ printf "$(G)Conector $(NAME) removido.$(N)\n"; exit 0; }; sleep 1; \
-	done; printf "$(R)O conector saiu, mas o slot $$slot continua no Postgres.$(N)\n"; exit 1
+		printf '%s\n' "SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = :'slot';" 'DROP PUBLICATION IF EXISTS :"slot";' | \
+		$(PG) sh -c 'exec psql -q -U "$$POSTGRES_USER" -d "$$1" -v ON_ERROR_STOP=1 -v slot="$$2"' sh "$$db" "$$slot" >/dev/null 2>&1 && \
+		{ printf "$(G)Conector %s removido.$(N)\n" "$$CONNECTOR"; exit 0; }; sleep 1; \
+	done; printf "$(R)O conector saiu, mas o slot %s continua no Postgres.$(N)\n" "$$slot"; exit 1
 
 clean: check ## Desliga e APAGA todos os dados
 	@if $(call ask,Isso apaga TODOS os dados do $(TITLE). Continuar?); then \
-		for n in $$($(CURL) "$(API)" 2>/dev/null | tr -d '[]"' | tr ',' ' '); do $(MAKE) --no-print-directory _remove NAME="$$n" || exit 1; done; \
+		for n in $$($(CURL) "$(API)" 2>/dev/null | tr -d '[]"' | tr ',' ' '); do CONNECTOR="$$n" $(MAKE) --no-print-directory _remove || exit 1; done; \
 		$(ALL) down -v; \
 	else echo "Cancelado."; fi

@@ -7,7 +7,7 @@ SHELL         := /bin/bash
 TITLE   := CockroachDB
 SERVICE := cockroachdb
 COMPOSE := docker compose
-ALL     := $(COMPOSE)
+ALL     := $(COMPOSE) --profile ui
 # DB=outro escolhe outro banco em qualquer comando abaixo (padrão: defaultdb).
 DBNAME := $(or $(DB),defaultdb)
 RUN    := $(COMPOSE) exec -T $(SERVICE)
@@ -30,7 +30,7 @@ need = [ -n "$($(1))" ] || { printf "$(R)Faltou $(1).$(N) Exemplo: $(C)$(2)$(N)\
 # $(call ask,pergunta)      -> pede confirmação (pule com FORCE=1)
 ask = { [ "$(FORCE)" = "1" ] || { printf "$(Y)$(1)$(N) [s/N] "; read -r r; [[ "$$r" =~ ^[sSyY]$$ ]]; }; }
 
-.PHONY: help check docker up down stop restart update status logs stats shell info ui sql \
+.PHONY: help check docker up down stop restart update status logs stats shell info ui ui-off sql \
         dbs tables create-db backup restore drop-db clean
 
 ##@ Geral
@@ -81,11 +81,16 @@ shell: check ## Abre um terminal dentro do container
 	@$(COMPOSE) exec $(SERVICE) sh
 
 info: check ## Mostra como conectar
-	@port=$$($(COMPOSE) port $(SERVICE) 26257 | cut -d: -f2) && web=$$($(COMPOSE) port $(SERVICE) 8080 | cut -d: -f2) && \
-	printf "\n$(G)● $(TITLE) no ar$(N)\n  URL:      $(C)postgresql://root@localhost:$$port/defaultdb?sslmode=disable$(N)\n  Console:  $(C)http://localhost:$$web$(N)\n\n"
+	@port=$$($(COMPOSE) port $(SERVICE) 26257 | cut -d: -f2) && \
+	printf "\n$(G)● $(TITLE) no ar$(N)\n  URL:      $(C)postgresql://root@localhost:$$port/defaultdb?sslmode=disable$(N)\n  Console:  $(C)make ui$(N)\n\n"
 
-ui: check ## Abre o console no navegador
-	@url="http://localhost:$$($(COMPOSE) port $(SERVICE) 8080 | cut -d: -f2)" && echo "$$url" && $(call open,$$url)
+ui: check ## Abre o console no navegador (feche depois com make ui-off)
+	@$(ALL) up -d --wait --wait-timeout 240
+	@url="http://localhost:$$($(ALL) port console 8080 | cut -d: -f2)" && \
+	printf "\n$(G)● Console no ar$(N)  $(C)$$url$(N)\n  Ele aceita SQL sem senha. Quando terminar: $(C)make ui-off$(N)\n\n" && $(call open,$$url)
+
+ui-off: check ## Fecha o console, sem mexer no banco
+	@$(ALL) rm -sf console
 
 ##@ Banco de dados (aceitam DB=nome)
 

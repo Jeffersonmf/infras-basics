@@ -36,9 +36,15 @@ help: ## Mostra esta ajuda
 		/^[a-z0-9-]+:.*## / { printf "  $(C)%-16s$(N) %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
 	@echo
 
+# A senha é gerada na primeira vez e fica no .env, que o git ignora. Com uma senha padrão conhecida,
+# qualquer página aberta no navegador conseguiria usar este serviço pelo localhost.
 check:
 	@docker info >/dev/null 2>&1 || { \
 		printf "$(R)O Docker não está rodando.$(N) Ligue com: $(C)make docker$(N)\n"; exit 1; }
+	@[ -n "$$MINIO_ROOT_PASSWORD" ] || grep -qs '^MINIO_ROOT_PASSWORD=.' .env || { \
+		umask 077; [ -z "$$(tail -c1 .env 2>/dev/null)" ] || echo >> .env; \
+		printf 'MINIO_ROOT_PASSWORD=%s\n' "$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" >> .env; \
+		printf "$(G)Senha gerada em minio/.env$(N)\n"; }
 
 docker: ## Liga o Colima com Rosetta 2 e virtiofs
 	@colima start --vm-type vz --vz-rosetta --mount-type virtiofs

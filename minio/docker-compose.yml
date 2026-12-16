@@ -3,8 +3,8 @@
 #   Console:   http://localhost:9001
 # As imagens oficiais (minio/minio) saíram do Docker Hub e o projeto foi arquivado.
 # Aqui usamos o Silo, fork mantido pela comunidade: mesma API, mesmas variáveis MINIO_*.
-# Variáveis (opcionais, via .env ou ambiente):
-#   MINIO_ROOT_USER, MINIO_ROOT_PASSWORD (mínimo 8 caracteres), MINIO_PORT, MINIO_CONSOLE_PORT
+# A senha (MINIO_ROOT_PASSWORD) é gerada no .env pelo primeiro `make up`.
+# Variáveis (opcionais, via .env ou ambiente): MINIO_ROOT_USER, MINIO_PORT, MINIO_CONSOLE_PORT
 name: infra-minio
 
 services:
@@ -15,9 +15,9 @@ services:
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio123}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?rode make up para gerar a senha no .env}
       # Cria o alias "local" para o cliente mc dentro do container
-      MC_HOST_local: http://${MINIO_ROOT_USER:-minio}:${MINIO_ROOT_PASSWORD:-minio123}@localhost:9000
+      MC_HOST_local: http://${MINIO_ROOT_USER:-minio}:${MINIO_ROOT_PASSWORD}@localhost:9000
     ports:
       - "127.0.0.1:${MINIO_PORT:-9000}:9000"
       - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"

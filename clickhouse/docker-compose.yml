@@ -1,8 +1,9 @@
 # ClickHouse 26.8 LTS (banco analítico)
 #   HTTP:    http://localhost:8123
 #   Nativo:  localhost:9002 (a 9000 padrão já é do MinIO)
+# A senha (CLICKHOUSE_PASSWORD) é gerada no .env pelo primeiro `make up`.
 # Variáveis (opcionais, via .env ou ambiente):
-#   CLICKHOUSE_USER, CLICKHOUSE_PASSWORD, CLICKHOUSE_DB, CLICKHOUSE_HTTP_PORT, CLICKHOUSE_PORT
+#   CLICKHOUSE_USER, CLICKHOUSE_DB, CLICKHOUSE_HTTP_PORT, CLICKHOUSE_PORT
 name: infra-clickhouse
 
 services:
@@ -12,7 +13,7 @@ services:
     restart: unless-stopped
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?rode make up para gerar a senha no .env}
       CLICKHOUSE_DB: ${CLICKHOUSE_DB:-app}
     ports:
       - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
