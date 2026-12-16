@@ -1,0 +1,52 @@
+# OpenSearch 3 (busca textual, compatível com a API do Elasticsearch 7), 1 nó sem senha
+#   API:         http://localhost:9200
+#   Dashboards:  http://localhost:5601 (só sobe com `make ui`)
+# Variáveis (opcionais, via .env ou ambiente): OPENSEARCH_PORT, OPENSEARCH_UI_PORT
+name: infra-opensearch
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.10.0
+    container_name: infra-opensearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${OPENSEARCH_PORT:-9200}:9200"
+    volumes:
+      - data:/usr/share/opensearch/data
+    ulimits:
+      nofile: 65536
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # Opcional: só sobe com `make ui`
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.10.0
+    container_name: infra-opensearch-dashboards
+    profiles: ["ui"]
+    restart: unless-stopped
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    environment:
+      OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+    ports:
+      - "127.0.0.1:${OPENSEARCH_UI_PORT:-5601}:5601"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:5601/api/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  data:

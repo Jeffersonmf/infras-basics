@@ -1,0 +1,11 @@
+# Credenciais do cluster local, geradas pelo make
+k3s/kubeconfig*
+
+# Gerados pelos comandos de backup e download
+backups/
+downloads/
+
+# Senhas e portas pessoais
+.env
+
+.DS_Store

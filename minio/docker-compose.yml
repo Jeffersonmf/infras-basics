@@ -1,0 +1,34 @@
+# MinIO (armazenamento de objetos compatível com S3)
+#   API S3:    http://localhost:9000
+#   Console:   http://localhost:9001
+# As imagens oficiais (minio/minio) saíram do Docker Hub e o projeto foi arquivado.
+# Aqui usamos o Silo, fork mantido pela comunidade: mesma API, mesmas variáveis MINIO_*.
+# Variáveis (opcionais, via .env ou ambiente):
+#   MINIO_ROOT_USER, MINIO_ROOT_PASSWORD (mínimo 8 caracteres), MINIO_PORT, MINIO_CONSOLE_PORT
+name: infra-minio
+
+services:
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    container_name: infra-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio123}
+      # Cria o alias "local" para o cliente mc dentro do container
+      MC_HOST_local: http://${MINIO_ROOT_USER:-minio}:${MINIO_ROOT_PASSWORD:-minio123}@localhost:9000
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  data:

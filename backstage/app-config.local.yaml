@@ -1,0 +1,35 @@
+# Somado ao app-config.yaml da imagem. Depois de editar: make restart
+app:
+  title: Infras Basics
+  baseUrl: ${BASE_URL}
+
+organization:
+  name: Infras Basics
+
+backend:
+  baseUrl: ${BASE_URL}
+  listen: ':7007'
+  cors:
+    origin: ${BASE_URL}
+  database:
+    client: better-sqlite3
+    connection:
+      directory: /data
+
+integrations:
+  github:
+    - host: github.com
+      token: ${BACKSTAGE_GITHUB_TOKEN}
+
+auth:
+  providers:
+    guest:
+      # Login sem senha. Só faz sentido porque a porta fica em localhost.
+      dangerouslyAllowOutsideDevelopment: true
+
+catalog:
+  locations:
+    - type: file
+      target: /config/catalog.yaml
+      rules:
+        - allow: [System, Resource, Component, API, Group, User]

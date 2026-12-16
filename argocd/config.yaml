@@ -1,0 +1,37 @@
+# O que muda em relação à instalação padrão do Argo CD.
+# Não existe docker-compose.yml aqui: o Argo CD roda dentro do cluster da pasta ../k3s.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+---
+# Serve HTTP puro, porque quem recebe o navegador é o Traefik do K3s
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cmd-params-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  server.insecure: "true"
+---
+# http://argocd.localhost:8081
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  rules:
+    - host: argocd.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http

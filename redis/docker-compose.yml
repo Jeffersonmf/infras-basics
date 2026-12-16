@@ -1,0 +1,25 @@
+# Redis 8
+# Variáveis (opcionais, via .env ou ambiente): REDIS_PASSWORD, REDIS_PORT
+name: infra-redis
+
+services:
+  redis:
+    image: redis:8.6-alpine
+    container_name: infra-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-redis}"]
+    environment:
+      # O redis-cli lê essa variável e autentica sozinho
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-redis}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  data:

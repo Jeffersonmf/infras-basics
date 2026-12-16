@@ -1,0 +1,31 @@
+# RabbitMQ 4
+#   Clientes:  amqp://localhost:5672
+#   Console:   http://localhost:15672
+# Variáveis (opcionais, via .env ou ambiente):
+#   RABBITMQ_USER, RABBITMQ_PASSWORD, RABBITMQ_PORT, RABBITMQ_UI_PORT
+name: infra-rabbitmq
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    container_name: infra-rabbitmq
+    # Nome fixo: os dados ficam guardados por nome de nó
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rabbit}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-rabbit}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  data:

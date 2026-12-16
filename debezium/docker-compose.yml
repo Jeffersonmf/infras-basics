@@ -1,0 +1,39 @@
+# Debezium 3 (Kafka Connect): leva as mudanças do Postgres para o Kafka
+#   API do Connect:  http://localhost:8085
+# Usa as pastas ../kafka e ../postgres, que precisam estar no ar.
+# Não tem volume: a configuração dos conectores fica guardada em tópicos do Kafka.
+# Variáveis (opcionais, via .env ou ambiente): DEBEZIUM_PORT
+name: infra-debezium
+
+services:
+  debezium:
+    image: quay.io/debezium/connect:3.7.1.Final
+    container_name: infra-debezium
+    restart: unless-stopped
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: debezium
+      CONFIG_STORAGE_TOPIC: debezium_configs
+      OFFSET_STORAGE_TOPIC: debezium_offsets
+      STATUS_STORAGE_TOPIC: debezium_status
+      HEAP_OPTS: -Xms256m -Xmx512m
+      # Mensagens só com os dados, sem repetir o schema em cada uma
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    ports:
+      - "127.0.0.1:${DEBEZIUM_PORT:-8085}:8083"
+    networks: [kafka, postgres]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:8083/connectors"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+networks:
+  kafka:
+    external: true
+    name: infra-kafka_default
+  postgres:
+    external: true
+    name: infra-postgres_default

@@ -1,0 +1,32 @@
+# PostgreSQL 18
+# Variáveis (opcionais, via .env ou ambiente):
+#   POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, POSTGRES_PORT
+name: infra-postgres
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: infra-postgres
+    restart: unless-stopped
+    # Necessário para o Debezium (../debezium) ler as mudanças das tabelas
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # A partir do 18 o volume é em /var/lib/postgresql (antes era .../data)
+      - data:/var/lib/postgresql
+    shm_size: 128mb
+    healthcheck:
+      # -h 127.0.0.1 evita falso positivo: durante o init o servidor só ouve no socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  data:

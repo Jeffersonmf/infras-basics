@@ -1,0 +1,247 @@
+# Catálogo do Backstage. Depois de editar: make restart
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: dev
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: infras-basics
+  description: Infraestrutura local de desenvolvimento
+spec:
+  owner: dev
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: postgres
+  title: PostgreSQL
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: cockroachdb
+  title: CockroachDB
+  links:
+    - title: Console
+      url: http://localhost:8083
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: mongodb
+  title: MongoDB
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: scylladb
+  title: ScyllaDB
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: dynamodb
+  title: DynamoDB Local
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: clickhouse
+  title: ClickHouse
+  links:
+    - title: Play
+      url: http://localhost:8123/play
+spec:
+  type: database
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: redis
+  title: Redis
+spec:
+  type: cache
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: valkey
+  title: Valkey
+spec:
+  type: cache
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: kafka
+  title: Apache Kafka
+  links:
+    - title: Kafka UI
+      url: http://localhost:8082
+spec:
+  type: messaging
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: nats
+  title: NATS
+  links:
+    - title: Monitoramento
+      url: http://localhost:8222
+spec:
+  type: messaging
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: rabbitmq
+  title: RabbitMQ
+  links:
+    - title: Console
+      url: http://localhost:15672
+spec:
+  type: messaging
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: debezium
+  title: Debezium
+spec:
+  type: messaging
+  owner: dev
+  system: infras-basics
+  dependsOn:
+    - resource:kafka
+    - resource:postgres
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: minio
+  title: MinIO
+  links:
+    - title: Console
+      url: http://localhost:9001
+spec:
+  type: storage
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: opensearch
+  title: OpenSearch
+  links:
+    - title: Dashboards
+      url: http://localhost:5601
+spec:
+  type: search
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: temporal
+  title: Temporal
+  links:
+    - title: Console
+      url: http://localhost:8233
+spec:
+  type: workflow
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: keycloak
+  title: Keycloak
+  links:
+    - title: Console
+      url: http://localhost:8084
+spec:
+  type: identity
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: observability
+  title: Grafana, Prometheus, Loki e Tempo
+  links:
+    - title: Grafana
+      url: http://localhost:3000
+spec:
+  type: observability
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: k3s
+  title: K3s
+  links:
+    - title: Ingress
+      url: http://localhost:8081
+spec:
+  type: kubernetes
+  owner: dev
+  system: infras-basics
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: argocd
+  title: Argo CD
+  links:
+    - title: Console
+      url: http://argocd.localhost:8081
+spec:
+  type: kubernetes
+  owner: dev
+  system: infras-basics
+  dependsOn:
+    - resource:k3s

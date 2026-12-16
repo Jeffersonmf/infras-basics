@@ -1,0 +1,33 @@
+# Keycloak 26 (login, OAuth2/OIDC e tokens JWT) em modo desenvolvimento
+#   Console:  http://localhost:8084
+# Variáveis (opcionais, via .env ou ambiente): KEYCLOAK_USER, KEYCLOAK_PASSWORD, KEYCLOAK_PORT
+name: infra-keycloak
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    container_name: infra-keycloak
+    restart: unless-stopped
+    command: ["start-dev"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_PASSWORD:-admin}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8084}:8080"
+    volumes:
+      - data:/opt/keycloak/data
+    healthcheck:
+      # A imagem não tem curl nem wget, então fala HTTP pelo próprio bash
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  data:

@@ -1,0 +1,36 @@
+# Backstage (portal do desenvolvedor), imagem de demonstração do projeto oficial
+#   Portal:  http://localhost:7007 (entre como "Guest")
+# O catálogo vem de catalog.yaml e a configuração de app-config.local.yaml, nesta pasta.
+# Para um portal de verdade, com plugins teus, gere um app com `npx @backstage/create-app`.
+# Variáveis (opcionais, via .env ou ambiente):
+#   BACKSTAGE_PORT, BACKSTAGE_GITHUB_TOKEN (para importar repositórios privados)
+name: infra-backstage
+
+services:
+  backstage:
+    image: ghcr.io/backstage/backstage:1.55.2
+    container_name: infra-backstage
+    restart: unless-stopped
+    # root: o usuário padrão da imagem não consegue escrever no volume
+    user: root
+    command: ["node", "packages/backend", "--config", "app-config.yaml", "--config", "/config/app-config.local.yaml"]
+    environment:
+      NODE_ENV: production
+      BASE_URL: http://localhost:${BACKSTAGE_PORT:-7007}
+      # Sem valor de propósito: só entra no container se estiver definida (vazia, quebra o Backstage)
+      BACKSTAGE_GITHUB_TOKEN:
+    ports:
+      - "127.0.0.1:${BACKSTAGE_PORT:-7007}:7007"
+    volumes:
+      - data:/data
+      - ./app-config.local.yaml:/config/app-config.local.yaml:ro
+      - ./catalog.yaml:/config/catalog.yaml:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:7007/.backstage/health/v1/readiness').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  data:

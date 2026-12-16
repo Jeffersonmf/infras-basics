@@ -1,0 +1,21 @@
+# Configuração base do Prometheus. Para adicionar apps, edite a pasta scrape/.
+scrape_config_files:
+  - /etc/prometheus-scrape/*.yml
+
+# Daqui para baixo é o padrão da imagem (recebe as métricas enviadas por OTLP)
+global:
+  scrape_native_histograms: true
+otlp:
+  keep_identifying_resource_attributes: true
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.namespace
+    - service.version
+    - deployment.environment
+    - deployment.environment.name
+    - host.name
+    - container.name
+storage:
+  tsdb:
+    out_of_order_time_window: 10m

@@ -1,0 +1,29 @@
+# ScyllaDB 2026.1 (compatível com Cassandra / CQL), 1 nó em modo desenvolvimento
+# Variáveis (opcionais, via .env ou ambiente): SCYLLA_PORT, SCYLLA_SMP, SCYLLA_MEMORY
+name: infra-scylladb
+
+services:
+  scylladb:
+    image: scylladb/scylla:2026.1
+    container_name: infra-scylladb
+    hostname: scylladb
+    restart: unless-stopped
+    # Sem esses limites o Scylla tenta usar toda a CPU e memória da máquina
+    command: >-
+      --developer-mode 1
+      --overprovisioned 1
+      --smp ${SCYLLA_SMP:-1}
+      --memory ${SCYLLA_MEMORY:-750M}
+    ports:
+      - "127.0.0.1:${SCYLLA_PORT:-9042}:9042"
+    volumes:
+      - data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT key FROM system.local' >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 90s
+
+volumes:
+  data:

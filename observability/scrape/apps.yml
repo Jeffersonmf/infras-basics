@@ -1,0 +1,11 @@
+# Apps de onde o Prometheus lê métricas. Depois de editar: make reload
+# Pode criar outros arquivos .yml nesta pasta, um por projeto.
+#
+# Exemplo, para um app rodando no teu computador na porta 9187 (troque o [] por):
+#
+# scrape_configs:
+#   - job_name: meu-app
+#     scrape_interval: 15s
+#     static_configs:
+#       - targets: ["host.docker.internal:9187"]
+scrape_configs: []

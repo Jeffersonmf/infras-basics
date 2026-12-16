@@ -1,0 +1,32 @@
+# NATS 2 com JetStream (mensagens persistentes)
+#   Clientes:       nats://localhost:4222
+#   Monitoramento:  http://localhost:8222
+# Variáveis (opcionais, via .env ou ambiente): NATS_PORT, NATS_MONITOR_PORT
+name: infra-nats
+
+services:
+  nats:
+    image: nats:2.15-alpine
+    container_name: infra-nats
+    restart: unless-stopped
+    command: ["nats-server", "--jetstream", "--store_dir", "/data", "--http_port", "8222"]
+    ports:
+      - "127.0.0.1:${NATS_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Cliente `nats` (usado pelos comandos do Makefile)
+  cli:
+    image: natsio/nats-box:0.20.2
+    profiles: ["cli"]
+    environment:
+      NATS_URL: nats://nats:4222
+
+volumes:
+  data:

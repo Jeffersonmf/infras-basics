@@ -1,0 +1,36 @@
+# K3s (Kubernetes leve) em 1 nó, rodando dentro do Docker
+#   API do Kubernetes:   https://localhost:6443
+#   Ingress (Traefik):   http://localhost:8081 e https://localhost:8443
+# Variáveis (opcionais, via .env ou ambiente): K3S_PORT, K3S_HTTP_PORT, K3S_HTTPS_PORT
+name: infra-k3s
+
+services:
+  k3s:
+    image: rancher/k3s:v1.36.8-k3s1
+    container_name: infra-k3s
+    # Nome fixo: é o nome do nó no cluster, não pode mudar entre um up e outro
+    hostname: k3s-server
+    restart: unless-stopped
+    privileged: true
+    command: ["server", "--tls-san=localhost", "--tls-san=127.0.0.1"]
+    tmpfs:
+      - /run
+      - /var/run
+    ports:
+      - "127.0.0.1:${K3S_PORT:-6443}:6443"
+      - "127.0.0.1:${K3S_HTTP_PORT:-8081}:80"
+      - "127.0.0.1:${K3S_HTTPS_PORT:-8443}:443"
+    volumes:
+      - data:/var/lib/rancher/k3s
+      # Senha do nó: sem ela o cluster recusa o nó depois de um down/up
+      - node:/etc/rancher/node
+    healthcheck:
+      test: ["CMD-SHELL", "kubectl get nodes --no-headers 2>/dev/null | grep -qw Ready"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+
+volumes:
+  data:
+  node:

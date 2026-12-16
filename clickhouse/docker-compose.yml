@@ -1,0 +1,32 @@
+# ClickHouse 26.8 LTS (banco analítico)
+#   HTTP:    http://localhost:8123
+#   Nativo:  localhost:9002 (a 9000 padrão já é do MinIO)
+# Variáveis (opcionais, via .env ou ambiente):
+#   CLICKHOUSE_USER, CLICKHOUSE_PASSWORD, CLICKHOUSE_DB, CLICKHOUSE_HTTP_PORT, CLICKHOUSE_PORT
+name: infra-clickhouse
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8-alpine
+    container_name: infra-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-app}
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "127.0.0.1:${CLICKHOUSE_PORT:-9002}:9000"
+    volumes:
+      - data:/var/lib/clickhouse
+    ulimits:
+      nofile: 262144
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  data:

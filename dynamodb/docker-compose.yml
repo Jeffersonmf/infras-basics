@@ -1,0 +1,39 @@
+# DynamoDB Local
+#   Endpoint:  http://localhost:8000 (região e credenciais podem ser qualquer coisa)
+# Variáveis (opcionais, via .env ou ambiente): DYNAMODB_PORT
+name: infra-dynamodb
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    container_name: infra-dynamodb
+    restart: unless-stopped
+    # root: o usuário padrão da imagem não consegue escrever no volume
+    user: root
+    # -sharedDb: as mesmas tabelas aparecem para qualquer região ou credencial
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/data"]
+    ports:
+      - "127.0.0.1:${DYNAMODB_PORT:-8000}:8000"
+    volumes:
+      - data:/data
+    healthcheck:
+      # Responde 400 sem assinatura, mas isso já prova que está no ar
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8000"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # AWS CLI já apontada para o DynamoDB local (usada pelos comandos do Makefile)
+  cli:
+    image: amazon/aws-cli:2.44.1
+    profiles: ["cli"]
+    environment:
+      AWS_ENDPOINT_URL: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_PAGER: ""
+
+volumes:
+  data:
